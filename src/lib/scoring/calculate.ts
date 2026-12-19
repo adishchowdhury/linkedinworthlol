@@ -1,0 +1,85 @@
+import { ScoreResult } from '../types';
+
+function hashCode(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return Math.abs(hash);
+}
+
+function seededRandom(seed: number, min: number, max: number): number {
+  const x = Math.sin(seed) * 10000;
+  const r = x - Math.floor(x);
+  return Math.floor(r * (max - min + 1)) + min;
+}
+
+export function generateScore(slug: string): ScoreResult {
+  const seed = hashCode(slug);
+
+  const headline = seededRandom(seed + 1, 55, 95);
+  const experience = seededRandom(seed + 2, 40, 95);
+  const skills = seededRandom(seed + 3, 50, 95);
+  const network = seededRandom(seed + 4, 30, 90);
+  const activity = seededRandom(seed + 5, 35, 90);
+
+  const overall = Math.round(
+    headline * 0.2 +
+    experience * 0.3 +
+    skills * 0.25 +
+    network * 0.15 +
+    activity * 0.1
+  );
+
+  let band: string;
+  let bandColor: string;
+  if (overall >= 85) {
+    band = 'Outstanding';
+    bandColor = '#38614C';
+  } else if (overall >= 70) {
+    band = 'Strong';
+    bandColor = '#705019';
+  } else if (overall >= 55) {
+    band = 'Growing';
+    bandColor = '#AD833D';
+  } else {
+    band = 'Emerging';
+    bandColor = '#815523';
+  }
+
+  return {
+    overall,
+    factors: { headline, experience, skills, network, activity },
+    band,
+    bandColor,
+  };
+}
+
+export function extractSlug(url: string): string | null {
+  try {
+    let cleaned = url.trim();
+    if (!cleaned.startsWith('http')) {
+      cleaned = 'https://' + cleaned;
+    }
+    const parsed = new URL(cleaned);
+    const validHosts = ['www.linkedin.com', 'linkedin.com', 'm.linkedin.com'];
+    if (!validHosts.includes(parsed.hostname.toLowerCase())) return null;
+    const match = parsed.pathname.match(/^\/in\/([a-zA-Z0-9_-]+)\/?$/);
+    if (!match) return null;
+    return match[1].toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function generateDisplayName(slug: string): string {
+  return slug
+    .replace(/-/g, ' ')
+    .replace(/\d+$/, '')
+    .trim()
+    .split(' ')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
