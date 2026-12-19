@@ -1,6 +1,6 @@
 import { LeaderboardEntry } from './types';
 
-const STORAGE_KEY = 'linkedinworth-leaderboard-v3';
+const STORAGE_KEY = 'linkedinworth-leaderboard-v4';
 
 function getEntries(): LeaderboardEntry[] {
   if (typeof window === 'undefined') return [];
