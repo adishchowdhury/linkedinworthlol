@@ -35,18 +35,21 @@ export function generateScore(slug: string): ScoreResult {
 
   let band: string;
   let bandColor: string;
-  if (overall >= 85) {
-    band = 'Outstanding';
-    bandColor = '#38614C';
-  } else if (overall >= 70) {
-    band = 'Strong';
-    bandColor = '#705019';
-  } else if (overall >= 55) {
-    band = 'Growing';
-    bandColor = '#AD833D';
+  if (overall >= 95) {
+    band = 'Golden Orbit';
+    bandColor = '#F7DEA0';
+  } else if (overall >= 80) {
+    band = 'Blue Chip';
+    bandColor = '#245BFF';
+  } else if (overall >= 60) {
+    band = 'Night Shift';
+    bandColor = '#7F9DFF';
+  } else if (overall >= 40) {
+    band = 'Gold Spark';
+    bandColor = '#C9A657';
   } else {
-    band = 'Emerging';
-    bandColor = '#815523';
+    band = 'First Light';
+    bandColor = '#A9B6D5';
   }
 
   return {
@@ -60,8 +63,11 @@ export function generateScore(slug: string): ScoreResult {
 export function extractSlug(url: string): string | null {
   try {
     let cleaned = url.trim();
-    if (!cleaned.startsWith('http')) {
+    if (cleaned.includes('linkedin.com/in/') && !cleaned.startsWith('http')) {
       cleaned = 'https://' + cleaned;
+    }
+    if (!cleaned.startsWith('http')) {
+      cleaned = 'https://www.linkedin.com/in/' + cleaned;
     }
     const parsed = new URL(cleaned);
     const validHosts = ['www.linkedin.com', 'linkedin.com', 'm.linkedin.com'];
