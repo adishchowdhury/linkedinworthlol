@@ -65,7 +65,7 @@ function ScoreGauge({ score, worth, animate }: { score: number; worth: number; a
           Your worth
         </span>
         <span
-          className={`text-[42px] font-bold leading-none gold-gradient-text transition-all duration-700 ${animate ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
+          className={`font-bold leading-none gold-gradient-text transition-all duration-700 ${animate ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'} ${worth >= 1000000 ? 'text-[28px]' : worth >= 100000 ? 'text-[34px]' : 'text-[42px]'}`}
           style={{ fontFamily: 'var(--font-display)', fontVariantNumeric: 'tabular-nums' }}
         >
           ${animate ? worth.toLocaleString() : '0'}
@@ -124,16 +124,20 @@ export default function ResultPage() {
     setTimeout(() => setShowJoinToast(false), 3000);
   };
 
+  const [downloading, setDownloading] = useState(false);
+
   const handleDownload = async () => {
-    if (!cardRef.current) return;
+    if (!cardRef.current || downloading) return;
+    setDownloading(true);
     try {
       const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(cardRef.current, {
         scale: 2,
         backgroundColor: '#05070E',
         useCORS: true,
-        allowTaint: true,
+        allowTaint: false,
         logging: false,
+        foreignObjectRendering: false,
         imageTimeout: 5000,
         onclone: (doc: Document) => {
           const svgs = doc.querySelectorAll('svg');
@@ -142,20 +146,38 @@ export default function ResultPage() {
           });
         },
       });
-      canvas.toBlob((blob) => {
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.download = `linkedinworth-${profile!.slug}.png`;
-        link.href = url;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-      }, 'image/png');
+
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Empty'))), 'image/png');
+      });
+
+      const fileName = `linkedinworth-${profile!.slug}.png`;
+
+      if (typeof navigator.canShare === 'function') {
+        const shareFile = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare({ files: [shareFile] })) {
+          try {
+            await navigator.share({ files: [shareFile], title: 'LinkedInWorth Card' });
+            setDownloading(false);
+            return;
+          } catch { /* user cancelled share, fall through */ }
+        }
+      }
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = fileName;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+      }, 300);
     } catch {
       alert('Download failed. Try taking a screenshot instead!');
     }
+    setDownloading(false);
   };
 
   const handleShare = async () => {
@@ -298,9 +320,13 @@ export default function ResultPage() {
 
               {/* Actions below card */}
               <div className="flex flex-col sm:flex-row gap-3 mt-6">
-                <button onClick={handleDownload} className="btn-primary flex-1 !rounded-full">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-                  Download PNG
+                <button onClick={handleDownload} disabled={downloading} className="btn-primary flex-1 !rounded-full disabled:opacity-60">
+                  {downloading ? (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="animate-spin"><circle cx="12" cy="12" r="10" strokeDasharray="32" strokeDashoffset="12"/></svg>
+                  ) : (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                  )}
+                  {downloading ? 'Saving...' : 'Save PNG'}
                 </button>
                 <button onClick={handleShare} className="btn-secondary flex-1 !rounded-full">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
