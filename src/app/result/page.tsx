@@ -171,12 +171,13 @@ export default function ResultPage() {
     }
   };
 
+  const isPdf = profile.source === 'pdf';
   const factors = [
-    { label: 'Profile Clarity', value: score.factors.headline, weight: '20%' },
+    { label: 'Headline', value: score.factors.headline, weight: '15%' },
     { label: 'Experience', value: score.factors.experience, weight: '30%' },
-    { label: 'Skills', value: score.factors.skills, weight: '25%' },
-    { label: 'Network', value: score.factors.network, weight: '15%' },
-    { label: 'Activity', value: score.factors.activity, weight: '10%' },
+    { label: isPdf ? 'Skills & Certs' : 'Skills', value: score.factors.skills, weight: '20%' },
+    { label: isPdf ? 'Education' : 'Network', value: score.factors.network, weight: '20%' },
+    { label: isPdf ? 'Recognition' : 'Activity', value: score.factors.activity, weight: '15%' },
   ];
 
   return (
@@ -263,7 +264,7 @@ export default function ResultPage() {
                 {/* Profile name */}
                 <div className="text-center space-y-1 mb-6">
                   <p className="text-white text-lg font-bold">{profile.displayName}</p>
-                  <p className="text-muted/50 text-xs">Profile-data heuristic &middot; LinkedInWorth Analysis</p>
+                  <p className="text-muted/50 text-xs">{isPdf ? 'PDF-verified analysis' : 'Profile-data heuristic'} &middot; LinkedInWorth</p>
                 </div>
 
                 {/* Factor bars */}
@@ -343,6 +344,31 @@ export default function ResultPage() {
                 </div>
               </div>
             </div>
+
+            {/* PDF parsed stats */}
+            {isPdf && profile.pdfStats && (
+              <div className="card-midnight p-6 sm:p-8">
+                <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F7DEA0" strokeWidth="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  What we found
+                </h2>
+                <div className="grid grid-cols-3 gap-3">
+                  {[
+                    { label: 'Positions', value: profile.pdfStats.positions },
+                    { label: 'Education', value: profile.pdfStats.education },
+                    { label: 'Skills', value: profile.pdfStats.skills },
+                    { label: 'Certs', value: profile.pdfStats.certifications },
+                    { label: 'Awards', value: profile.pdfStats.awards },
+                    { label: 'Languages', value: profile.pdfStats.languages },
+                  ].map((s) => (
+                    <div key={s.label} className="text-center rounded-xl py-3 px-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                      <div className="text-xl font-bold text-white tabular-nums" style={{ fontFamily: 'var(--font-display)' }}>{s.value}</div>
+                      <div className="text-[11px] text-muted/50 font-medium mt-0.5">{s.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Join leaderboard */}
             <div className="card-midnight p-6 sm:p-8 relative overflow-hidden">
