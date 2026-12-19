@@ -66,7 +66,7 @@ export function generateScore(slug: string): ScoreResult {
 export function extractSlug(url: string): string | null {
   try {
     let cleaned = url.trim();
-    if (cleaned.includes('linkedin.com/in/') && !cleaned.startsWith('http')) {
+    if ((cleaned.includes('linkedin.com/in/') || cleaned.includes('linkedin.com/posts/')) && !cleaned.startsWith('http')) {
       cleaned = 'https://' + cleaned;
     }
     if (!cleaned.startsWith('http')) {
@@ -75,9 +75,20 @@ export function extractSlug(url: string): string | null {
     const parsed = new URL(cleaned);
     const validHosts = ['www.linkedin.com', 'linkedin.com', 'm.linkedin.com'];
     if (!validHosts.includes(parsed.hostname.toLowerCase())) return null;
-    const match = parsed.pathname.match(/^\/in\/([a-zA-Z0-9_-]+)\/?$/);
-    if (!match) return null;
-    return match[1].toLowerCase();
+    const path = parsed.pathname;
+
+    // /in/john-doe or /in/john-doe/recent-activity/...
+    const profileMatch = path.match(/^\/in\/([a-zA-Z0-9_-]+)/);
+    if (profileMatch) return profileMatch[1].toLowerCase();
+
+    // /posts/john-doe_topic-activity-123-abc → author slug is before the first _
+    const postMatch = path.match(/^\/posts\/([a-zA-Z0-9-]+?)_/);
+    if (postMatch) return postMatch[1].toLowerCase();
+
+    // /pulse/article-title-john-doe-abc123 → try enrichment, slug unreliable
+    // /feed/update/urn:li:... → no slug in URL
+
+    return null;
   } catch {
     return null;
   }
