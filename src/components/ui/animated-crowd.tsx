@@ -13,26 +13,20 @@ export default function AnimatedCrowd() {
         style={{ background: 'linear-gradient(to bottom, rgba(5,7,14,1) 0%, transparent 100%)' }}
       />
 
-      {/* Scrolling crowd strip — two copies side by side for seamless loop */}
-      <div className="flex animate-crowd-scroll h-full items-end">
-        <img
-          src="/crowd.webp"
-          alt=""
-          className="h-[200px] w-auto max-w-none shrink-0 object-cover object-bottom"
-          draggable={false}
-        />
-        <img
-          src="/crowd.webp"
-          alt=""
-          className="h-[200px] w-auto max-w-none shrink-0 object-cover object-bottom"
-          draggable={false}
-        />
-        <img
-          src="/crowd.webp"
-          alt=""
-          className="h-[200px] w-auto max-w-none shrink-0 object-cover object-bottom"
-          draggable={false}
-        />
+      {/* Infinite scroll strip — enough copies to always fill the screen */}
+      <div
+        className="flex items-end h-full animate-crowd-scroll"
+        style={{ width: 'max-content' }}
+      >
+        {Array.from({ length: 6 }).map((_, i) => (
+          <img
+            key={i}
+            src="/crowd.webp"
+            alt=""
+            className="h-[170px] w-auto max-w-none shrink-0 block"
+            draggable={false}
+          />
+        ))}
       </div>
     </div>
   );
