@@ -19,7 +19,7 @@ function saveEntries(entries: LeaderboardEntry[]) {
 }
 
 export function getLeaderboard(): LeaderboardEntry[] {
-  return getEntries().sort((a, b) => b.score - a.score);
+  return getEntries().sort((a, b) => b.worth - a.worth);
 }
 
 export function addToLeaderboard(entry: Omit<LeaderboardEntry, 'id' | 'joinedAt'>): LeaderboardEntry {
@@ -27,6 +27,7 @@ export function addToLeaderboard(entry: Omit<LeaderboardEntry, 'id' | 'joinedAt'
   const existing = entries.find((e) => e.slug === entry.slug);
   if (existing) {
     existing.score = entry.score;
+    existing.worth = entry.worth;
     existing.band = entry.band;
     existing.headline = entry.headline;
     saveEntries(entries);

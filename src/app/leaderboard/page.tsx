@@ -85,10 +85,10 @@ export default function LeaderboardPage() {
                     )}
                     <div className="text-sm font-bold text-muted/50 mb-2">{getRankDisplay(i)}</div>
                     <div
-                      className={`text-[46px] sm:text-[52px] font-bold leading-none mb-1 ${i === 0 ? 'gold-gradient-text' : 'text-white'}`}
+                      className={`text-[36px] sm:text-[42px] font-bold leading-none mb-1 ${i === 0 ? 'gold-gradient-text' : 'text-white'}`}
                       style={{ fontFamily: 'var(--font-display)', fontVariantNumeric: 'tabular-nums' }}
                     >
-                      {entry.score}
+                      ${(entry.worth || entry.score * 1000).toLocaleString()}
                     </div>
                     <p className="text-sm font-semibold text-white mb-0.5">{entry.displayName}</p>
                     <p className="text-xs text-muted mb-2">{entry.headline}</p>
@@ -106,7 +106,7 @@ export default function LeaderboardPage() {
                 <div className="col-span-1">Rank</div>
                 <div className="col-span-4">Name</div>
                 <div className="col-span-4">Headline</div>
-                <div className="col-span-1 text-right">Score</div>
+                <div className="col-span-1 text-right">Worth</div>
                 <div className="col-span-2 text-right">Edition</div>
               </div>
 
@@ -126,8 +126,8 @@ export default function LeaderboardPage() {
                     <p className="text-sm text-muted truncate">{entry.headline}</p>
                   </div>
                   <div className="col-span-6 sm:col-span-1 text-right">
-                    <span className="text-lg font-bold text-white tabular-nums" style={{ fontFamily: 'var(--font-display)' }}>
-                      {entry.score}
+                    <span className="text-sm font-bold text-white tabular-nums" style={{ fontFamily: 'var(--font-display)' }}>
+                      ${(entry.worth || entry.score * 1000).toLocaleString()}
                     </span>
                   </div>
                   <div className="col-span-6 sm:col-span-2 text-right">

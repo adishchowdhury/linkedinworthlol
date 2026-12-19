@@ -8,7 +8,7 @@ import Footer from '@/components/ui/Footer';
 import { useApp } from '@/lib/store';
 import { addToLeaderboard, isOnLeaderboard } from '@/lib/leaderboard-store';
 
-function ScoreGauge({ score, animate }: { score: number; animate: boolean }) {
+function ScoreGauge({ score, worth, animate }: { score: number; worth: number; animate: boolean }) {
   const radius = 90;
   const stroke = 8;
   const circumference = 2 * Math.PI * radius;
@@ -57,15 +57,20 @@ function ScoreGauge({ score, animate }: { score: number; animate: boolean }) {
           </linearGradient>
         </defs>
       </svg>
-      {/* Score text centered */}
+      {/* Worth text centered */}
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
-          className={`text-[64px] font-bold leading-none text-white transition-all duration-700 ${animate ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
+          className={`text-[11px] font-semibold tracking-[0.2em] uppercase text-muted/50 mb-1 transition-all duration-700 ${animate ? 'opacity-100' : 'opacity-0'}`}
+        >
+          Your worth
+        </span>
+        <span
+          className={`text-[42px] font-bold leading-none gold-gradient-text transition-all duration-700 ${animate ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
           style={{ fontFamily: 'var(--font-display)', fontVariantNumeric: 'tabular-nums' }}
         >
-          {animate ? score : 0}
+          ${animate ? worth.toLocaleString() : '0'}
         </span>
-        <span className="text-lg text-muted/50 font-medium -mt-1">/100</span>
+        <span className="text-xs text-muted/40 font-medium mt-1">{score}/100</span>
       </div>
     </div>
   );
@@ -79,12 +84,14 @@ export default function ResultPage() {
   const [showJoinToast, setShowJoinToast] = useState(false);
   const [animateScore, setAnimateScore] = useState(false);
   const [displayScore, setDisplayScore] = useState(0);
+  const [displayWorth, setDisplayWorth] = useState(0);
 
   useEffect(() => {
     if (!profile) { router.push('/'); return; }
     setOnBoard(isOnLeaderboard(profile.slug));
     setTimeout(() => setAnimateScore(true), 300);
     const target = profile.score.overall;
+    const targetWorth = profile.score.worth;
     const duration = 1000;
     const start = Date.now();
     const animate = () => {
@@ -92,6 +99,7 @@ export default function ResultPage() {
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       setDisplayScore(Math.round(eased * target));
+      setDisplayWorth(Math.round(eased * targetWorth));
       if (progress < 1) requestAnimationFrame(animate);
     };
     setTimeout(animate, 500);
@@ -108,6 +116,7 @@ export default function ResultPage() {
       slug: profile.slug,
       headline: profile.headline,
       score: score.overall,
+      worth: score.worth,
       band: score.band,
     });
     setOnBoard(true);
@@ -150,10 +159,11 @@ export default function ResultPage() {
   };
 
   const handleShare = async () => {
-    const text = `Here's my profile signal card — scored ${score.overall}/100 (${score.band}). Try yours:`;
+    const worthStr = `$${score.worth.toLocaleString()}`;
+    const text = `My LinkedIn is worth ${worthStr} — scored ${score.overall}/100 (${score.band}). Try yours:`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: `LinkedInWorth: ${score.overall}/100`, text, url: window.location.origin });
+        await navigator.share({ title: `LinkedInWorth: ${worthStr}`, text, url: window.location.origin });
       } catch { /* cancelled */ }
     } else {
       await navigator.clipboard.writeText(`${text} ${window.location.origin}`);
@@ -231,7 +241,7 @@ export default function ResultPage() {
 
                 {/* Score gauge */}
                 <div className="mb-4">
-                  <ScoreGauge score={displayScore} animate={animateScore} />
+                  <ScoreGauge score={displayScore} worth={displayWorth} animate={animateScore} />
                 </div>
 
                 {/* Band badges */}
@@ -322,10 +332,14 @@ export default function ResultPage() {
               </div>
               <div className="mt-6 pt-4 border-t border-line/50">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm font-bold text-muted">Overall</span>
+                  <span className="text-sm font-bold text-muted">Your Worth</span>
                   <span className="text-2xl font-bold gold-gradient-text" style={{ fontFamily: 'var(--font-display)' }}>
-                    {score.overall}/100
+                    ${score.worth.toLocaleString()}
                   </span>
+                </div>
+                <div className="flex justify-between items-center mt-1">
+                  <span className="text-xs text-muted/40">Score</span>
+                  <span className="text-xs text-muted/50">{score.overall}/100</span>
                 </div>
               </div>
             </div>

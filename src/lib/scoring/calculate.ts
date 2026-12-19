@@ -52,8 +52,11 @@ export function generateScore(slug: string): ScoreResult {
     bandColor = '#A9B6D5';
   }
 
+  const worth = overall * 1000;
+
   return {
     overall,
+    worth,
     factors: { headline, experience, skills, network, activity },
     band,
     bandColor,
