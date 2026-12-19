@@ -7,9 +7,8 @@ import Header from '@/components/ui/Header';
 import Footer from '@/components/ui/Footer';
 import AnimatedCrowd from '@/components/ui/animated-crowd';
 import { useApp } from '@/lib/store';
-import { extractSlug, generateScore, generateDisplayName } from '@/lib/scoring/calculate';
 
-const THINGS = ['profile score', 'career signal', 'collectible card', 'leaderboard rank', 'bragging rights'];
+const THINGS = ['profile worth', 'career signal', 'collectible card', 'leaderboard rank', 'bragging rights'];
 
 function TypingWord() {
   const [text, setText] = useState(THINGS[0]);
@@ -54,52 +53,69 @@ function TypingWord() {
 export default function LandingPage() {
   const router = useRouter();
   const { setProfile } = useApp();
-  const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [fileName, setFileName] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!url.trim()) {
-      setError('Paste your LinkedIn profile URL');
+  const handlePDFUpload = async (file: File) => {
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      setError('Please upload a PDF file');
       return;
     }
-
-    const slug = extractSlug(url.trim());
-    if (!slug) {
-      setError('Paste a LinkedIn profile or post URL');
+    if (file.size > 5 * 1024 * 1024) {
+      setError('File too large (max 5MB)');
       return;
     }
 
     setError('');
+    setFileName(file.name);
     setLoading(true);
 
-    let realName: string | null = null;
-    let realHeadline = 'Professional';
-
     try {
-      const res = await fetch(`/api/enrich?slug=${encodeURIComponent(slug)}`);
+      const form = new FormData();
+      form.append('pdf', file);
+      const res = await fetch('/api/parse-pdf', { method: 'POST', body: form });
       const data = await res.json();
-      if (data.ok) {
-        realName = data.name;
-        realHeadline = data.headline || 'Professional';
+
+      if (!data.ok) {
+        setError(data.reason || 'Failed to parse PDF');
+        setLoading(false);
+        setFileName('');
+        return;
       }
-    } catch { /* fall through to slug-based */ }
 
-    const score = generateScore(slug);
-    const displayName = realName || generateDisplayName(slug);
+      setProfile({
+        url: `linkedin.com/in/${data.slug}`,
+        slug: data.slug,
+        displayName: data.name || 'Unknown',
+        headline: data.headline || 'Professional',
+        estimatedStage: data.score.overall >= 80 ? 'senior' : data.score.overall >= 60 ? 'mid' : 'entry',
+        score: data.score,
+        generatedAt: new Date().toISOString(),
+        source: 'pdf',
+        pdfStats: data.stats,
+      });
 
-    setProfile({
-      url: url.trim(),
-      slug,
-      displayName,
-      headline: realHeadline,
-      estimatedStage: score.overall >= 80 ? 'senior' : score.overall >= 60 ? 'mid' : 'entry',
-      score,
-      generatedAt: new Date().toISOString(),
-    });
+      router.push('/result');
+    } catch {
+      setError('Failed to process PDF. Try again.');
+      setLoading(false);
+      setFileName('');
+    }
+  };
 
-    router.push('/result');
+  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handlePDFUpload(file);
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) handlePDFUpload(file);
   };
 
   return (
@@ -108,7 +124,6 @@ export default function LandingPage() {
 
       {/* Hero */}
       <section className="relative flex-1 flex items-center overflow-hidden">
-        {/* Gradient overlay for readability */}
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true"
           style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 30%, rgba(13,42,134,0.25) 0%, transparent 70%)' }} />
 
@@ -135,89 +150,128 @@ export default function LandingPage() {
             </h1>
 
             <p className="animate-rise animate-rise-delay-1 text-lg sm:text-xl text-muted max-w-lg mb-4 leading-relaxed mx-auto lg:mx-0">
-              One link. One <TypingWord />
+              One PDF. One <TypingWord />
             </p>
 
             <p className="animate-rise animate-rise-delay-1 text-sm text-muted/70 max-w-md mb-8 mx-auto lg:mx-0">
-              Paste any LinkedIn link &mdash; your profile or even a post. We&apos;ll find the author and generate a collectible card.
+              Upload your LinkedIn profile PDF &mdash; we&apos;ll read your real experience, skills &amp; education to generate your worth.
             </p>
 
-            <form onSubmit={handleSubmit} className="animate-rise animate-rise-delay-2 max-w-lg mx-auto lg:mx-0">
-              <div className="relative rounded-2xl p-3 pl-5 text-left"
-                style={{ background: 'rgba(9,15,36,0.85)', boxShadow: '0 20px 60px -16px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.08)' }}>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 min-w-0">
-                    <input
-                      type="text"
-                      className="w-full bg-transparent border-none outline-none text-[17px] text-white placeholder-muted py-2"
-                      placeholder="Paste profile or post link"
-                      value={url}
-                      onChange={(e) => { setUrl(e.target.value); setError(''); }}
-                      maxLength={512}
-                      disabled={loading}
-                      autoFocus
-                      aria-label="LinkedIn profile URL"
-                      style={{ fontSize: '17px' }}
-                    />
+            {/* PDF Upload Zone */}
+            <div className="animate-rise animate-rise-delay-2 max-w-lg mx-auto lg:mx-0">
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".pdf"
+                onChange={onFileChange}
+                className="hidden"
+                disabled={loading}
+              />
+
+              <div
+                onClick={() => !loading && fileRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={onDrop}
+                className={`relative rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all duration-300 ${
+                  dragOver ? 'scale-[1.02]' : ''
+                }`}
+                style={{
+                  background: dragOver ? 'rgba(36,91,255,0.15)' : 'rgba(9,15,36,0.85)',
+                  boxShadow: dragOver
+                    ? '0 20px 60px -16px rgba(36,91,255,0.4), 0 0 0 2px rgba(36,91,255,0.5)'
+                    : '0 20px 60px -16px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.08)',
+                }}
+              >
+                {loading ? (
+                  <div className="flex flex-col items-center gap-3 py-2">
+                    <svg className="animate-spin w-8 h-8 text-cobalt" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    <p className="text-white font-semibold">Analyzing {fileName}...</p>
+                    <p className="text-muted/60 text-sm">Reading your experience, skills &amp; education</p>
                   </div>
-                  <button
-                    type="submit"
-                    className="shrink-0 inline-flex h-[46px] items-center gap-2 rounded-xl px-5 text-[15px] font-bold text-white transition relative overflow-hidden"
-                    style={{ background: 'linear-gradient(to bottom, #6b7ef9, #4c60ef)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 1px rgba(91,112,247,.6), 0 12px 32px -8px rgba(91,112,247,.7)' }}
-                    disabled={loading}
-                  >
-                    {!loading && (
-                      <span className="absolute inset-y-0 -left-[60%] w-[40%] skew-x-[-20deg] bg-gradient-to-r from-transparent via-white/40 to-transparent animate-sweep" />
-                    )}
-                    <span className="relative">
-                      {loading ? (
-                        <span className="flex items-center gap-2">
-                          <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                          </svg>
-                          Analyzing
-                        </span>
-                      ) : (
-                        'Reveal my card'
-                      )}
-                    </span>
-                    {!loading && (
-                      <span className="relative transition-transform group-hover:translate-x-[3px]">
-                        <svg viewBox="0 0 24 24" className="h-[16px] w-[16px]">
-                          <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </span>
-                    )}
-                  </button>
+                ) : (
+                  <>
+                    {/* Upload icon */}
+                    <div className="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center"
+                      style={{ background: 'linear-gradient(145deg, rgba(36,91,255,0.2), rgba(36,91,255,0.05))', border: '1px solid rgba(36,91,255,0.2)' }}>
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7F9DFF" strokeWidth="1.5">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                    </div>
+
+                    <p className="text-white font-bold text-lg mb-1">
+                      Drop your LinkedIn PDF here
+                    </p>
+                    <p className="text-muted/60 text-sm mb-4">
+                      or <span className="text-cobalt font-semibold underline underline-offset-2">click to browse</span>
+                    </p>
+
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium"
+                      style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#90DEBD" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                      <span className="text-white/60">Your PDF is processed in memory &amp; never stored</span>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {error && (
+                <p className="text-sm text-error mt-3 font-medium text-center" role="alert">{error}</p>
+              )}
+
+              {/* How to get your PDF - step by step */}
+              <div className="mt-6 rounded-xl p-4 sm:p-5"
+                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <p className="text-white/80 text-sm font-semibold mb-3 flex items-center gap-2">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F7DEA0" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                  How to get your LinkedIn PDF
+                </p>
+                <div className="space-y-2.5 text-sm text-muted/70">
+                  <div className="flex items-start gap-3">
+                    <span className="shrink-0 w-5 h-5 rounded-full bg-white/8 text-white/50 flex items-center justify-center text-[10px] font-bold mt-0.5">1</span>
+                    <span>Open your LinkedIn profile</span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <span className="shrink-0 w-5 h-5 rounded-full bg-white/8 text-white/50 flex items-center justify-center text-[10px] font-bold mt-0.5">2</span>
+                    <span>Click <span className="text-white/90 font-medium">&quot;More&quot;</span> button (next to &quot;Open to&quot;)</span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <span className="shrink-0 w-5 h-5 rounded-full bg-white/8 text-white/50 flex items-center justify-center text-[10px] font-bold mt-0.5">3</span>
+                    <span>Click <span className="text-white/90 font-medium">&quot;Save to PDF&quot;</span></span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <span className="shrink-0 w-5 h-5 rounded-full bg-white/8 text-white/50 flex items-center justify-center text-[10px] font-bold mt-0.5">4</span>
+                    <span>Upload the downloaded PDF here</span>
+                  </div>
                 </div>
               </div>
-              {error && (
-                <p className="text-sm text-error mt-3 font-medium" role="alert">{error}</p>
-              )}
-            </form>
+            </div>
 
             {/* Quick steps */}
             <div className="animate-rise animate-rise-delay-3 flex flex-wrap justify-center lg:justify-start gap-6 mt-10 text-sm text-white/40">
               <span className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-white/10 text-white/60 flex items-center justify-center text-[10px] font-bold">1</span>
-                Drop link
+                Save PDF from LinkedIn
               </span>
               <span className="text-white/20">&#8594;</span>
               <span className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-white/10 text-white/60 flex items-center justify-center text-[10px] font-bold">2</span>
-                Get rated
+                Upload here
               </span>
               <span className="text-white/20">&#8594;</span>
               <span className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-white/10 text-white/60 flex items-center justify-center text-[10px] font-bold">3</span>
-                Share your card
+                Get your card
               </span>
             </div>
           </div>
         </div>
 
-        {/* Animated walking crowd at bottom */}
         <AnimatedCrowd />
       </section>
 

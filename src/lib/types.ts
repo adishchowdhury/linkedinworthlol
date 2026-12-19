@@ -22,6 +22,15 @@ export type ProfileData = {
   estimatedStage: Stage;
   score: ScoreResult;
   generatedAt: string;
+  source?: 'url' | 'pdf';
+  pdfStats?: {
+    positions: number;
+    education: number;
+    skills: number;
+    certifications: number;
+    awards: number;
+    languages: number;
+  };
 };
 
 export type LeaderboardEntry = {
