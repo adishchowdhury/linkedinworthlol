@@ -140,7 +140,8 @@ export default function LeaderboardPage() {
 
               {entries.length === 0 && (
                 <div className="p-12 text-center">
-                  <p className="text-muted">The board is open. Be the first to publish your card.</p>
+                  <p className="text-lg font-semibold text-white mb-2">No one here yet</p>
+                  <p className="text-muted text-sm">Be the first to get your score and join the leaderboard.</p>
                 </div>
               )}
             </div>
