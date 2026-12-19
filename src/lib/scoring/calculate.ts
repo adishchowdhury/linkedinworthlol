@@ -81,11 +81,14 @@ export function extractSlug(url: string): string | null {
 }
 
 export function generateDisplayName(slug: string): string {
-  return slug
-    .replace(/-/g, ' ')
-    .replace(/\d+$/, '')
-    .trim()
-    .split(' ')
+  const parts = slug.split('-');
+  const cleaned = parts.filter((p) => {
+    if (/^\d+$/.test(p)) return false;
+    if (/^[a-f0-9]{2,8}$/i.test(p) && /\d/.test(p) && /[a-f]/i.test(p)) return false;
+    return true;
+  });
+  if (cleaned.length === 0) return slug.replace(/-/g, ' ');
+  return cleaned
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ');
 }

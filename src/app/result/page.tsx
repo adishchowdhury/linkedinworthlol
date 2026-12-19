@@ -123,12 +123,27 @@ export default function ResultPage() {
         scale: 2,
         backgroundColor: '#05070E',
         useCORS: true,
+        allowTaint: true,
         logging: false,
+        imageTimeout: 5000,
+        onclone: (doc: Document) => {
+          const svgs = doc.querySelectorAll('svg');
+          svgs.forEach((svg) => {
+            svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          });
+        },
       });
-      const link = document.createElement('a');
-      link.download = 'worth-card.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = `linkedinworth-${profile!.slug}.png`;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }, 'image/png');
     } catch {
       alert('Download failed. Try taking a screenshot instead!');
     }

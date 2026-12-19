@@ -58,7 +58,7 @@ export default function LandingPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url.trim()) {
       setError('Paste your LinkedIn profile URL');
@@ -74,22 +74,32 @@ export default function LandingPage() {
     setError('');
     setLoading(true);
 
-    setTimeout(() => {
-      const score = generateScore(slug);
-      const displayName = generateDisplayName(slug);
+    let realName: string | null = null;
+    let realHeadline = 'Professional';
 
-      setProfile({
-        url: url.trim(),
-        slug,
-        displayName,
-        headline: 'Professional',
-        estimatedStage: score.overall >= 80 ? 'senior' : score.overall >= 60 ? 'mid' : 'entry',
-        score,
-        generatedAt: new Date().toISOString(),
-      });
+    try {
+      const res = await fetch(`/api/enrich?slug=${encodeURIComponent(slug)}`);
+      const data = await res.json();
+      if (data.ok) {
+        realName = data.name;
+        realHeadline = data.headline || 'Professional';
+      }
+    } catch { /* fall through to slug-based */ }
 
-      router.push('/result');
-    }, 1600);
+    const score = generateScore(slug);
+    const displayName = realName || generateDisplayName(slug);
+
+    setProfile({
+      url: url.trim(),
+      slug,
+      displayName,
+      headline: realHeadline,
+      estimatedStage: score.overall >= 80 ? 'senior' : score.overall >= 60 ? 'mid' : 'entry',
+      score,
+      generatedAt: new Date().toISOString(),
+    });
+
+    router.push('/result');
   };
 
   return (
