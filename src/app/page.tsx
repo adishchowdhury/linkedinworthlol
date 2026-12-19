@@ -67,7 +67,7 @@ export default function LandingPage() {
 
     const slug = extractSlug(url.trim());
     if (!slug) {
-      setError('Enter a valid LinkedIn URL (linkedin.com/in/your-name)');
+      setError('Paste a LinkedIn profile or post URL');
       return;
     }
 
@@ -139,7 +139,7 @@ export default function LandingPage() {
             </p>
 
             <p className="animate-rise animate-rise-delay-1 text-sm text-muted/70 max-w-md mb-8 mx-auto lg:mx-0">
-              Paste your own LinkedIn profile URL. We generate a career signal score and a collectible card you can share.
+              Paste any LinkedIn link &mdash; your profile or even a post. We&apos;ll find the author and generate a collectible card.
             </p>
 
             <form onSubmit={handleSubmit} className="animate-rise animate-rise-delay-2 max-w-lg mx-auto lg:mx-0">
@@ -150,7 +150,7 @@ export default function LandingPage() {
                     <input
                       type="text"
                       className="w-full bg-transparent border-none outline-none text-[17px] text-white placeholder-muted py-2"
-                      placeholder="linkedin.com/in/your-name"
+                      placeholder="Paste profile or post link"
                       value={url}
                       onChange={(e) => { setUrl(e.target.value); setError(''); }}
                       maxLength={512}
