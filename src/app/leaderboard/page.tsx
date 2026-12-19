@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Header from '@/components/ui/Header';
 import Footer from '@/components/ui/Footer';
-import { getLeaderboard } from '@/lib/leaderboard-store';
 import { LeaderboardEntry } from '@/lib/types';
 
 function getRankDisplay(index: number): string {
@@ -29,13 +28,24 @@ function getBandStyle(band: string) {
   }
 }
 
+function worthFontSize(worth: number): string {
+  const str = worth.toLocaleString();
+  if (str.length > 7) return 'text-[28px] sm:text-[34px]';
+  return 'text-[36px] sm:text-[42px]';
+}
+
 export default function LeaderboardPage() {
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setEntries(getLeaderboard());
-    setLoaded(true);
+    fetch('/api/leaderboard')
+      .then((r) => r.json())
+      .then((data) => {
+        setEntries(data.entries || []);
+        setLoaded(true);
+      })
+      .catch(() => setLoaded(true));
   }, []);
 
   return (
@@ -58,7 +68,6 @@ export default function LeaderboardPage() {
 
         {loaded && (
           <div className="space-y-3 animate-rise animate-rise-delay-1">
-            {/* Top 3 podium */}
             {entries.length >= 3 && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
                 {entries.slice(0, 3).map((entry, i) => (
@@ -85,10 +94,10 @@ export default function LeaderboardPage() {
                     )}
                     <div className="text-sm font-bold text-muted/50 mb-2">{getRankDisplay(i)}</div>
                     <div
-                      className={`text-[36px] sm:text-[42px] font-bold leading-none mb-1 ${i === 0 ? 'gold-gradient-text' : 'text-white'}`}
+                      className={`font-bold leading-none mb-1 ${i === 0 ? 'gold-gradient-text' : 'text-white'} ${worthFontSize(entry.worth)}`}
                       style={{ fontFamily: 'var(--font-display)', fontVariantNumeric: 'tabular-nums' }}
                     >
-                      ${(entry.worth || entry.score * 1000).toLocaleString()}
+                      ${entry.worth.toLocaleString()}
                     </div>
                     <p className="text-sm font-semibold text-white mb-0.5">{entry.displayName}</p>
                     <p className="text-xs text-muted mb-2">{entry.headline}</p>
@@ -100,7 +109,6 @@ export default function LeaderboardPage() {
               </div>
             )}
 
-            {/* Table */}
             <div className="card-midnight overflow-hidden">
               <div className="hidden sm:grid grid-cols-12 gap-4 px-5 py-3 border-b border-line/50 text-xs font-semibold text-muted/50 uppercase tracking-wide">
                 <div className="col-span-1">Rank</div>
@@ -127,7 +135,7 @@ export default function LeaderboardPage() {
                   </div>
                   <div className="col-span-6 sm:col-span-1 text-right">
                     <span className="text-sm font-bold text-white tabular-nums" style={{ fontFamily: 'var(--font-display)' }}>
-                      ${(entry.worth || entry.score * 1000).toLocaleString()}
+                      ${entry.worth.toLocaleString()}
                     </span>
                   </div>
                   <div className="col-span-6 sm:col-span-2 text-right">

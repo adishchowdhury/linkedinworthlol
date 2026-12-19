@@ -6,7 +6,6 @@ import Link from 'next/link';
 import Header from '@/components/ui/Header';
 import Footer from '@/components/ui/Footer';
 import { useApp } from '@/lib/store';
-import { addToLeaderboard, isOnLeaderboard } from '@/lib/leaderboard-store';
 
 function ScoreGauge({ score, worth, animate }: { score: number; worth: number; animate: boolean }) {
   const radius = 90;
@@ -88,7 +87,13 @@ export default function ResultPage() {
 
   useEffect(() => {
     if (!profile) { router.push('/'); return; }
-    setOnBoard(isOnLeaderboard(profile.slug));
+    fetch('/api/leaderboard')
+      .then((r) => r.json())
+      .then((data) => {
+        const entries = data.entries || [];
+        setOnBoard(entries.some((e: { slug: string }) => e.slug === profile.slug));
+      })
+      .catch(() => {});
     setTimeout(() => setAnimateScore(true), 300);
     const target = profile.score.overall;
     const targetWorth = profile.score.worth;
@@ -110,18 +115,32 @@ export default function ResultPage() {
 
   const topPercent = Math.max(1, 100 - score.overall);
 
-  const handleJoinLeaderboard = () => {
-    addToLeaderboard({
-      displayName: profile.displayName,
-      slug: profile.slug,
-      headline: profile.headline,
-      score: score.overall,
-      worth: score.worth,
-      band: score.band,
-    });
-    setOnBoard(true);
-    setShowJoinToast(true);
-    setTimeout(() => setShowJoinToast(false), 3000);
+  const [joining, setJoining] = useState(false);
+
+  const handleJoinLeaderboard = async () => {
+    if (joining) return;
+    setJoining(true);
+    try {
+      const res = await fetch('/api/leaderboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          displayName: profile.displayName,
+          slug: profile.slug,
+          headline: profile.headline,
+          score: score.overall,
+          worth: score.worth,
+          band: score.band,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setOnBoard(true);
+        setShowJoinToast(true);
+        setTimeout(() => setShowJoinToast(false), 3000);
+      }
+    } catch { /* silently fail */ }
+    setJoining(false);
   };
 
   const [downloading, setDownloading] = useState(false);
@@ -416,8 +435,8 @@ export default function ResultPage() {
                     </Link>
                   </div>
                 ) : (
-                  <button onClick={handleJoinLeaderboard} className="btn-primary !rounded-full !py-2.5 w-full">
-                    Join leaderboard
+                  <button onClick={handleJoinLeaderboard} disabled={joining} className="btn-primary !rounded-full !py-2.5 w-full disabled:opacity-60">
+                    {joining ? 'Joining...' : 'Join leaderboard'}
                   </button>
                 )}
               </div>
