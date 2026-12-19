@@ -2,6 +2,7 @@ export type Stage = 'entry' | 'mid' | 'senior' | 'lead';
 
 export type ScoreResult = {
   overall: number;
+  worth: number;
   factors: {
     headline: number;
     experience: number;
@@ -29,6 +30,7 @@ export type LeaderboardEntry = {
   slug: string;
   headline: string;
   score: number;
+  worth: number;
   band: string;
   joinedAt: string;
 };
