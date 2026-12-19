@@ -1,0 +1,34 @@
+export type Stage = 'entry' | 'mid' | 'senior' | 'lead';
+
+export type ScoreResult = {
+  overall: number;
+  factors: {
+    headline: number;
+    experience: number;
+    skills: number;
+    network: number;
+    activity: number;
+  };
+  band: string;
+  bandColor: string;
+};
+
+export type ProfileData = {
+  url: string;
+  slug: string;
+  displayName: string;
+  headline: string;
+  estimatedStage: Stage;
+  score: ScoreResult;
+  generatedAt: string;
+};
+
+export type LeaderboardEntry = {
+  id: string;
+  displayName: string;
+  slug: string;
+  headline: string;
+  score: number;
+  band: string;
+  joinedAt: string;
+};
