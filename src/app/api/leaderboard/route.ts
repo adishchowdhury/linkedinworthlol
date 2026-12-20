@@ -7,15 +7,30 @@ import {
 
 export async function GET() {
   if (!isRedisConfigured()) {
-    return NextResponse.json({ entries: [], configured: false });
+    return NextResponse.json({
+      entries: [],
+      configured: false,
+      error: 'UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN not set',
+    });
   }
-  const entries = await getLeaderboard();
-  return NextResponse.json({ entries, configured: true });
+  try {
+    const entries = await getLeaderboard();
+    return NextResponse.json({ entries, configured: true });
+  } catch (err) {
+    return NextResponse.json({
+      entries: [],
+      configured: true,
+      error: err instanceof Error ? err.message : 'Redis connection failed',
+    });
+  }
 }
 
 export async function POST(req: NextRequest) {
   if (!isRedisConfigured()) {
-    return NextResponse.json({ ok: false, reason: 'Database not configured' }, { status: 503 });
+    return NextResponse.json(
+      { ok: false, reason: 'Database not configured — add UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN env vars' },
+      { status: 503 },
+    );
   }
 
   let body: Record<string, unknown>;
@@ -55,7 +70,10 @@ export async function POST(req: NextRequest) {
       band: band.slice(0, 30),
     });
     return NextResponse.json({ ok: true, entry });
-  } catch {
-    return NextResponse.json({ ok: false, reason: 'Failed to save' }, { status: 500 });
+  } catch (err) {
+    return NextResponse.json(
+      { ok: false, reason: err instanceof Error ? err.message : 'Failed to save' },
+      { status: 500 },
+    );
   }
 }
