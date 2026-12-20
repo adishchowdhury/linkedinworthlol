@@ -1,7 +1,7 @@
 import { Redis } from '@upstash/redis';
 import { LeaderboardEntry } from './types';
 
-const KEY = 'linkedinworth:leaderboard:v1';
+const KEY = 'linkedinworth:leaderboard:v2';
 
 function getRedis(): Redis | null {
   const url = process.env.UPSTASH_REDIS_REST_URL;
