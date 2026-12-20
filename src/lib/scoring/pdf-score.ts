@@ -140,13 +140,13 @@ type CareerStage = 'student' | 'early' | 'mid' | 'senior' | 'executive';
 function isStudentPosition(exp: ParsedProfile['experience'][number]): boolean {
   const t = exp.title.toLowerCase();
   if (
-    /\bintern\b|\btrainee\b|\bvolunteer\b|\bstudent\b|\bapprentice\b|\bambassador\b|\bcampus\b|\bresearch assistant\b|\bteaching assistant\b/.test(
+    /\bintern\b|\btrainee\b|\bvolunteer\b|\bstudent\b|\bapprentice\b|\bambassador\b|\bcampus\b|\bresearch assistant\b|\bteaching assistant\b|\bcoordinator\b/.test(
       t
     )
   )
     return true;
   const months = parseDurationMonths(exp.duration);
-  if (months > 0 && months <= 4) return true;
+  if (months > 0 && months <= 6) return true;
   return false;
 }
 
@@ -158,9 +158,12 @@ function detectCareerStage(profile: ParsedProfile): CareerStage {
     isStudentPosition(e)
   ).length;
   const ratio = studentCount / profile.experience.length;
+  const avgMonths = totalMonths / profile.experience.length;
 
-  if (ratio > 0.5 && years < 4) return 'student';
+  if (ratio > 0.4 && years < 5) return 'student';
+  if (ratio > 0.3 && avgMonths < 8) return 'student';
   if (years < 2) return 'student';
+  if (avgMonths < 7 && years < 6) return 'student';
   if (years < 5) return 'early';
   if (years < 10) return 'mid';
   if (years < 18) return 'senior';
@@ -347,16 +350,30 @@ function getBaseValue(stage: CareerStage, role: RoleTier): number {
 
 type CompanyTier = 'mega' | 'faang' | 'top_finance' | 'major' | 'unknown';
 
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchesAnyCompany(
+  text: string,
+  companies: string[]
+): boolean {
+  return companies.some((c) => {
+    const re = new RegExp(`\\b${escapeRegex(c)}\\b`, 'i');
+    return re.test(text);
+  });
+}
+
 function detectCompanyTier(
   experience: ParsedProfile['experience']
 ): CompanyTier {
-  const blob = experience
-    .map((e) => `${e.company} ${e.description}`.toLowerCase())
-    .join(' ');
-  if (MEGA_COMPANIES.some((c) => blob.includes(c))) return 'mega';
-  if (FAANG_PLUS.some((c) => blob.includes(c))) return 'faang';
-  if (TOP_FINANCE.some((c) => blob.includes(c))) return 'top_finance';
-  if (MAJOR_COMPANIES.some((c) => blob.includes(c))) return 'major';
+  const companyNames = experience
+    .map((e) => e.company.toLowerCase())
+    .join(' | ');
+  if (matchesAnyCompany(companyNames, MEGA_COMPANIES)) return 'mega';
+  if (matchesAnyCompany(companyNames, FAANG_PLUS)) return 'faang';
+  if (matchesAnyCompany(companyNames, TOP_FINANCE)) return 'top_finance';
+  if (matchesAnyCompany(companyNames, MAJOR_COMPANIES)) return 'major';
   return 'unknown';
 }
 
