@@ -146,31 +146,25 @@ export default function ResultPage() {
   const [downloading, setDownloading] = useState(false);
 
   const handleDownload = async () => {
-    if (!cardRef.current || downloading) return;
+    if (downloading) return;
     setDownloading(true);
     try {
-      const { default: html2canvas } = await import('html2canvas');
-      const canvas = await html2canvas(cardRef.current, {
-        scale: 2,
-        backgroundColor: '#05070E',
-        useCORS: true,
-        allowTaint: false,
-        logging: false,
-        foreignObjectRendering: false,
-        imageTimeout: 5000,
-        onclone: (doc: Document) => {
-          const svgs = doc.querySelectorAll('svg');
-          svgs.forEach((svg) => {
-            svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-          });
-        },
+      const params = new URLSearchParams({
+        name: profile.displayName,
+        worth: String(score.worth),
+        score: String(score.overall),
+        band: score.band,
+        h: String(score.factors.headline),
+        e: String(score.factors.experience),
+        s: String(score.factors.skills),
+        ed: String(score.factors.network),
+        r: String(score.factors.activity),
       });
 
-      const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Empty'))), 'image/png');
-      });
-
-      const fileName = `linkedinworth-${profile!.slug}.png`;
+      const res = await fetch(`/api/card?${params}`);
+      if (!res.ok) throw new Error('Failed');
+      const blob = await res.blob();
+      const fileName = `linkedinworth-${profile.slug}.png`;
 
       if (typeof navigator.canShare === 'function') {
         const shareFile = new File([blob], fileName, { type: 'image/png' });
@@ -183,15 +177,16 @@ export default function ResultPage() {
         }
       }
 
-      const dataUrl = canvas.toDataURL('image/png');
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = dataUrl;
+      a.href = url;
       a.download = fileName;
       a.style.display = 'none';
       document.body.appendChild(a);
       a.click();
       setTimeout(() => {
         document.body.removeChild(a);
+        URL.revokeObjectURL(url);
       }, 300);
     } catch {
       alert('Download failed. Try taking a screenshot instead!');
